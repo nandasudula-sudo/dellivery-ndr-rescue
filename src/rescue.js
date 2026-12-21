@@ -103,6 +103,7 @@ export class Rescue {
       this.message(c, 'customer', text);
       this.timeline(c, 'customer_replied');
       c.repliedAt = this.clock();
+      if (c.outcome === 'no_reply') delete c.outcome;
       this.store.save(c);
       if (parse.isStop(text)) {
         this.store.optOut(c.contact);
@@ -278,13 +279,13 @@ export class Rescue {
     const now = this.clock();
     for (const item of this.store.list()) {
       const retryDue = item.pending && item.pending.retryAt <= now;
-      const reminderDue = item.status === 'waiting' && !item.repliedAt && (
+      const reminderDue = item.status === 'waiting' && !item.repliedAt && !item.resumedAt && (
         item.remindedAt ? now - item.remindedAt >= this.handoffMs : now - item.created >= this.reminderMs);
       if (!retryDue && !reminderDue) continue;
       await this.serial(item.contact, async () => {
         const c = this.store.get(item.id);
         if (c.pending && c.pending.retryAt <= now) return this.deliver(c, true);
-        if (c.status !== 'waiting' || c.repliedAt || this.store.optedOut(c.contact)) return;
+        if (c.status !== 'waiting' || c.repliedAt || c.resumedAt || this.store.optedOut(c.contact)) return;
         if (!c.remindedAt && now - c.created >= this.reminderMs) {
           c.remindedAt = now;
           this.timeline(c, 'reminder_sent');
@@ -309,6 +310,10 @@ export class Rescue {
         c.status = action === 'takeover' ? 'human' : 'waiting';
         this.timeline(c, action === 'takeover' ? 'human_takeover' : 'agent_resumed');
         if (action === 'takeover') delete c.proposal;
+        else {
+          c.resumedAt = this.clock();
+          if (c.outcome === 'no_reply') delete c.outcome;
+        }
       } else if (action === 'reply' && c.status === 'human' && !parse.isPolicy(text)) {
         this.message(c, 'operator', text);
         this.timeline(c, 'operator_replied');

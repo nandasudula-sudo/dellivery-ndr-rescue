@@ -204,3 +204,26 @@ test('sends one reminder and hands off unanswered conversations, with Sundays ex
   assert.equal(store.get(silent.id).timeline.filter(e => e.type === 'reminder_sent').length, 1);
   assert.equal(store.get(silent.id).status, 'human');
 });
+
+test('resuming an expired handoff keeps the agent active for a late customer reply', async () => {
+  let now = monday;
+  const store = new Store(':memory:');
+  const rescue = new Rescue(store, { clock: () => now, reminderMs: 1, handoffMs: 1 });
+  const c = await rescue.start(event('LATE', 'CUSTOMER_NOT_REACHABLE', 'hinglish'), new DemoTms(), 'tenant', 'ops');
+  now += 2;
+  await rescue.tick();
+  now += 2;
+  await rescue.tick();
+  assert.equal(store.get(c.id).status, 'human');
+  assert.equal(store.get(c.id).outcome, 'no_reply');
+
+  await rescue.operate(c.id, 'release');
+  now += 2;
+  await rescue.tick();
+  assert.equal(store.get(c.id).status, 'waiting');
+  assert.equal(store.get(c.id).outcome, undefined);
+  assert.match((await rescue.inbound(c.id, 'kal subah'))[0].text, /Confirm kijiye/);
+  await rescue.inbound(c.id, 'Haan');
+  assert.equal(store.get(c.id).outcome, 'reattempt');
+  assert.equal(store.get(c.id).timeline.filter(item => item.type === 'no_reply_handoff').length, 1);
+});
