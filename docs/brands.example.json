@@ -1,0 +1,9 @@
+{
+  "Plum": {
+    "languages": ["en", "hi", "hinglish", "ta"],
+    "actions": ["reattempt", "address_update", "prepaid", "rto"],
+    "greetings": {
+      "en": "Hi, this is Dellivery with a delivery update for your Plum parcel."
+    }
+  }
+}

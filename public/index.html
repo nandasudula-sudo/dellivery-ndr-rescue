@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dellivery | Rescue desk</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">D</span><span>Dellivery<span class="brand-sub"> / Operations</span></span></div>
+    <span id="connection" class="connection"><i></i> Connecting</span>
+  </header>
+  <main class="dashboard">
+    <div class="title-row">
+      <div><p class="eyebrow">Last-mile operations</p><h1>Rescue desk</h1></div>
+      <button id="refresh" class="button secondary" type="button">Refresh</button>
+    </div>
+    <p id="notice" class="notice" role="status" hidden></p>
+    <form id="login" class="login" hidden>
+      <label for="token">Ops access token</label>
+      <input type="password" id="token" required autocomplete="current-password">
+      <button class="button" type="submit">Unlock console</button>
+    </form>
+    <div id="workspace" hidden>
+      <section class="metrics" aria-label="Rescue metrics">
+        <article><span>Contacted</span><strong id="contacted">—</strong><small>Outreach started</small></article>
+        <article><span>Resolved</span><strong id="resolved">—</strong><small>Closed conversations</small></article>
+        <article class="accent"><span>Rescue rate</span><strong id="rescueRate">—</strong><small><span id="rescued">0</span> shipments ready to retry</small></article>
+        <article><span>Median time to resolve</span><strong id="medianMinutes">—</strong><small>From intake to closure</small></article>
+      </section>
+      <div class="work-grid">
+        <section class="panel queue" aria-labelledby="queue-title">
+          <div class="panel-title"><div><h2 id="queue-title">Shipment queue</h2><p id="count"></p></div><span class="live-label"><i></i> Live updates</span></div>
+          <div class="filters">
+            <input type="search" id="search" aria-label="Search shipments" placeholder="Search AWB, brand or city">
+            <select id="statusFilter" aria-label="Filter by status">
+              <option value="">All statuses</option><option value="waiting">Waiting</option><option value="human">Needs operator</option>
+              <option value="writing">Writing to TMS</option><option value="resolved">Resolved</option>
+              <option value="returned">Returned</option><option value="opted_out">Opted out</option><option value="closed">Closed</option>
+            </select>
+            <select id="reasonFilter" aria-label="Filter by failure reason"><option value="">All reasons</option></select>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Shipment</th><th>Failure reason</th><th>Status</th><th>Updated</th></tr></thead><tbody id="rows"></tbody></table></div>
+          <div class="pager"><button id="previous" class="button secondary" type="button">Previous</button><span id="page"></span><button id="next" class="button secondary" type="button">Next</button></div>
+        </section>
+        <section class="panel detail" id="detail" aria-label="Shipment details">
+          <div class="empty">Select a shipment to view the conversation and timeline.</div>
+        </section>
+      </div>
+      <footer class="footer"><span>Rescue rate uses contacted shipments. A rescue means a confirmed re-attempt or corrected address.</span><span id="cost"></span></footer>
+    </div>
+  </main>
+</body>
+</html>

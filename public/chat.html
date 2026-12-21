@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dellivery | Delivery support</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/chat.js" type="module"></script>
+</head>
+<body class="chat-page">
+  <main class="customer-chat">
+    <header class="chat-header"><span aria-hidden="true" class="brand-mark">D</span><div><h1>Dellivery support</h1><p id="brand">Delivery assistance</p></div></header>
+    <div id="thread" class="chat-thread" role="log" aria-label="Chat messages"></div>
+    <p id="chat-notice" class="chat-notice" role="status" hidden></p>
+    <form id="composer" class="chat-form" hidden>
+      <label class="sr-only" for="text">Your message</label>
+      <input id="text" placeholder="Type a message" autocomplete="off" maxlength="2000" required>
+      <button class="button" type="submit">Send</button>
+    </form>
+  </main>
+</body>
+</html>
