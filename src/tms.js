@@ -80,12 +80,12 @@ export class TmsClient {
     }
   }
 
-  async *events(awb) {
+  async *events(awb, status = 'open') {
     let page = 1;
     let cursor;
     const seen = new Set();
     do {
-      const query = { status: 'open', per_page: 50, ...(cursor ? { cursor } : { page }) };
+      const query = { status, per_page: 50, ...(cursor ? { cursor } : { page }) };
       if (awb) query.awb = awb;
       const payload = await this.request('feed', {}, { query });
       const collection = payload.data ?? payload;
@@ -107,13 +107,15 @@ export class TmsClient {
   }
 
   async shipment(awb) {
-    let latest;
-    for await (const rows of this.events(awb)) {
-      for (const row of rows) {
-        if (row.awb === awb && (!latest || (row.attempted_at || '') > (latest.attempted_at || ''))) latest = row;
+    for (const status of ['open', 'closed']) {
+      let latest;
+      for await (const rows of this.events(awb, status)) {
+        for (const row of rows) {
+          if (row.awb === awb && (!latest || (row.attempted_at || '') > (latest.attempted_at || ''))) latest = row;
+        }
       }
+      if (latest) return latest;
     }
-    if (latest) return latest;
     throw new TmsError(404);
   }
 

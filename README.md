@@ -44,7 +44,7 @@ The [Dockerfile](Dockerfile) runs the service on port 3000. Set `DB_PATH=/app/da
 
 ### Sandbox contract
 
-The client uses the [replacement TMS sandbox](https://d2fx6o52qv8n2b.cloudfront.net/) and sends `Authorization: Bearer <key>`. The open NDR feed uses `GET /v1/ndr?status=open&page=1&per_page=50` and follows `next_page`. The eval lookup filters that feed by `awb`. Pincode serviceability uses `GET /v1/pincodes/{pincode}`.
+The client uses the [replacement TMS sandbox](https://d2fx6o52qv8n2b.cloudfront.net/) and sends `Authorization: Bearer <key>`. The open NDR feed uses `GET /v1/ndr?status=open&page=1&per_page=50` and follows `next_page`. The eval lookup filters by `awb` and checks closed cases if no open case matches. Pincode serviceability uses `GET /v1/pincodes/{pincode}`.
 
 | Action | Path suffix after `/v1/shipments/{awb}` | JSON fields |
 | --- | --- | --- |
@@ -71,6 +71,8 @@ POST /api/eval/conversations/{id}/messages
 ```
 
 The message hook waits for the immediate TMS write attempt and retries before returning. If the TMS still cannot confirm a write, the agent reports that it is checking the request and the worker retries the same operation. Eval data stays out of the ops queue.
+
+See the [submission handoff](docs/submission.md) for a reviewer demo and deployment smoke checks.
 
 ## Verification
 
