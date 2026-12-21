@@ -40,14 +40,15 @@ test('evaluation routes page, retry a read and dedupe concurrent confirmations a
   const auth = [];
   const sandbox = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
-    auth.push(req.headers['x-api-key']);
+    auth.push(req.headers.authorization);
     const reply = body => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
     if (req.method === 'GET' && url.pathname === '/v1/ndr') {
       if (reads++ === 0) { res.writeHead(500); return res.end(); }
-      if (!url.searchParams.has('cursor')) return reply({ events: [], next_cursor: 'second' });
-      assert.equal(url.searchParams.get('cursor'), 'second');
+      if (url.searchParams.get('page') === '1') return reply({ data: [], next_page: 2 });
+      assert.equal(url.searchParams.get('page'), '2');
+      assert.equal(url.searchParams.get('per_page'), '50');
       assert.equal(url.searchParams.get('awb'), 'TEST1');
-      return reply({ events: [event('TEST1', 'FUTURE_DELIVERY_REQUESTED', 'hi')] });
+      return reply({ data: [event('TEST1', 'FUTURE_DELIVERY_REQUESTED', 'hi')], next_page: null });
     }
     if (req.method === 'POST' && url.pathname === '/v1/shipments/TEST1/reattempt') {
       const key = req.headers['idempotency-key'];
@@ -89,8 +90,9 @@ test('evaluation routes page, retry a read and dedupe concurrent confirmations a
   assert.equal(keys.length, 2);
   assert.equal(keys[0], keys[1]);
   assert.ok(keys[0]);
-  assert.deepEqual(bodies, [{ date: '2026-12-15', slot: 'evening' }, { date: '2026-12-15', slot: 'evening' }]);
-  assert.ok(auth.every(key => key === 'pilot-test-key'));
+  assert.deepEqual(bodies[0], { date: '2026-12-15', slot: 'evening', note: 'Customer confirmed a new delivery slot in chat' });
+  assert.deepEqual(bodies[1], bodies[0]);
+  assert.ok(auth.every(key => key === 'Bearer pilot-test-key'));
   const saved = store.get(opened.data.conversation_id);
   assert.equal(saved.outcome, 'reattempt');
   assert.equal(saved.timeline.filter(e => e.type === 'writeback_confirmed').length, 1);

@@ -1,11 +1,11 @@
-const host = 'https://d1koyi9gmfyw6w.cloudfront.net';
+const host = 'https://d2fx6o52qv8n2b.cloudfront.net';
 const clients = new Map();
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const routes = {
-  feed: '/v1/ndr', shipment: '/v1/shipments/{awb}/ndr', pincode: '/v1/pincodes/{pincode}',
+  feed: '/v1/ndr', pincode: '/v1/pincodes/{pincode}',
   reattempt: '/v1/shipments/{awb}/reattempt', address_update: '/v1/shipments/{awb}/address',
-  rto: '/v1/shipments/{awb}/rto', prepaid: '/v1/shipments/{awb}/prepaid',
+  rto: '/v1/shipments/{awb}/rto', prepaid: '/v1/shipments/{awb}/payment-mode',
   opt_out: '/v1/shipments/{awb}/opt-out'
 };
 
@@ -49,7 +49,7 @@ export class TmsClient {
       await this.takeTurn();
       let response;
       try {
-        const headers = { 'X-API-Key': this.key, Accept: 'application/json' };
+        const headers = { Authorization: 'Bearer ' + this.key, Accept: 'application/json' };
         if (writeKey) {
           headers['Idempotency-Key'] = writeKey;
           headers['Content-Type'] = 'application/json';
@@ -85,7 +85,7 @@ export class TmsClient {
     let cursor;
     const seen = new Set();
     do {
-      const query = { limit: 50, ...(cursor ? { cursor } : { page }) };
+      const query = { status: 'open', per_page: 50, ...(cursor ? { cursor } : { page }) };
       if (awb) query.awb = awb;
       const payload = await this.request('feed', {}, { query });
       const collection = payload.data ?? payload;
@@ -97,6 +97,10 @@ export class TmsClient {
       if (next && seen.has(next)) throw new TmsError(502);
       if (next) seen.add(next);
       cursor = next;
+      if (Number(paging.next_page) > page) {
+        page = Number(paging.next_page);
+        continue;
+      }
       if (!cursor && !(paging.has_more ?? paging.hasMore ?? (page < (paging.total_pages ?? 0)))) break;
       page++;
     } while (page <= 500);
@@ -104,13 +108,6 @@ export class TmsClient {
 
   async shipment(awb) {
     let latest;
-    try {
-      const response = await this.request('shipment', { awb });
-      const shipment = response.ndr ?? response.event ?? response.data ?? response;
-      if (shipment.awb === awb) return shipment;
-    } catch (error) {
-      if (![404, 405].includes(error.status)) throw error;
-    }
     for await (const rows of this.events(awb)) {
       for (const row of rows) {
         if (row.awb === awb && (!latest || (row.attempted_at || '') > (latest.attempted_at || ''))) latest = row;
@@ -133,7 +130,14 @@ export class TmsClient {
     }
   }
 
-  write({ awb }, { action, fields, key }) {
-    return this.request(action, { awb }, { body: fields, writeKey: key });
+  write({ awb, city }, { action, fields, key }) {
+    const body = {
+      reattempt: () => ({ ...fields, note: 'Customer confirmed a new delivery slot in chat' }),
+      address_update: () => ({ ...fields, city }),
+      prepaid: () => ({ mode: 'prepaid' }),
+      rto: () => ({ reason: 'Customer confirmed refusal in chat' }),
+      opt_out: () => ({})
+    }[action]();
+    return this.request(action, { awb }, { body, writeKey: key });
   }
 }

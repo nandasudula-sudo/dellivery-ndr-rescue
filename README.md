@@ -42,21 +42,19 @@ Use HTTPS and **one service instance** with a persistent SQLite volume. The inst
 
 The [Dockerfile](Dockerfile) runs the service on port 3000. Set `DB_PATH=/app/data/rescue.sqlite` and mount a writable persistent volume at `/app/data` when hosting the container.
 
-### Sandbox contract status
+### Sandbox contract
 
-The [sandbox hostname](https://d1koyi9gmfyw6w.cloudfront.net/) returned no public A or AAAA record during development. The test suite verifies the adapter with a local HTTP mock, including a write that commits and then drops the response. Live endpoint paths, auth, payload shape, and response decoding still need verification against the sandbox docs when the host is restored.
-
-The provisional contract is centralized in [src/tms.js](src/tms.js). The client sends `X-API-Key`. The default feed is `GET /v1/ndr`, with `limit=50` and cursor or page pagination. A lookup first tries `GET /v1/shipments/{awb}/ndr` and falls back to the paginated feed. Pincode lookup is `GET /v1/pincodes/{pincode}`. Writes use the shipment paths below with an `Idempotency-Key` header.
+The client uses the [replacement TMS sandbox](https://d2fx6o52qv8n2b.cloudfront.net/) and sends `Authorization: Bearer <key>`. The open NDR feed uses `GET /v1/ndr?status=open&page=1&per_page=50` and follows `next_page`. The eval lookup filters that feed by `awb`. Pincode serviceability uses `GET /v1/pincodes/{pincode}`.
 
 | Action | Path suffix after `/v1/shipments/{awb}` | JSON fields |
 | --- | --- | --- |
-| Re-attempt | `/reattempt` | `date`, `slot` |
-| Correct address | `/address` | `line1`, `landmark`, `pincode` |
-| Return | `/rto` | Empty object |
-| Prepaid link request | `/prepaid` | Empty object |
+| Re-attempt | `/reattempt` | `date`, `slot`, `note` |
+| Correct address | `/address` | `line1`, `landmark`, `city`, `pincode` |
+| Return | `/rto` | `reason` |
+| Prepaid link request | `/payment-mode` | `mode: prepaid` |
 | Opt-out | `/opt-out` | Empty object |
 
-`TMS_PATHS_JSON` overrides paths using the keys `feed`, `shipment`, `pincode`, `reattempt`, `address_update`, `rto`, `prepaid`, and `opt_out`. For example, set `{"feed":"/v1/ndr/events"}` if the published feed uses that path. `TMS_METHODS_JSON` overrides write methods by action key.
+Writes use POST and include the `Idempotency-Key` header. The [TMS client](src/tms.js) supports path and method overrides through `TMS_PATHS_JSON` and `TMS_METHODS_JSON`.
 
 A write is queued in SQLite before the first request. Retries reuse the stored operation key and exact body. The process resumes pending live writes after a restart using the ops key. For eval cases, a restart requires posting the shipment and test key to the start hook again to reattach the in-memory credential. Auth failures and other permanent TMS errors surface in the case timeline for ops.
 
@@ -81,7 +79,7 @@ npm test
 npm run eval -- path/to/sample_conversations.jsonl
 ```
 
-The eval runner also reads `data/pilot/sample_conversations.jsonl` by default. Download the zip asset from the [pilot release](https://github.com/neeraj0786/aiopen-r2-datasets/releases/tag/dellivery-v1) and extract it under `data/pilot`. The eval checks all labeled outcomes, including slot offsets, address fields, rejected pincodes, and one-reminder handoff. It uses a fixed Monday in India and a local pincode stub. The 300 shipped fixtures matched after tuning the parser on the same pack. That score does not measure performance on unseen chats or against the hosted TMS.
+The eval runner also reads `data/pilot-v1.1/sample_conversations.jsonl` by default. Download the [v1.1 pilot pack](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797841775583-dellivery_pack_v1.1.zip) and extract it under `data/pilot-v1.1`. The eval checks all labeled outcomes, including slot offsets, address fields, rejected pincodes, and one-reminder handoff. It uses a fixed Monday in India and a local pincode stub. The 300 shipped fixtures matched after tuning the parser on the same pack. That score does not measure performance on unseen chats or against the hosted TMS.
 
 The agent uses a multilingual rules engine and sends no messages or shipment data to an LLM. The app logs generic errors without request bodies, addresses, phone numbers, or keys. Authorized conversation views and the local database contain customer-provided text and confirmed address details so ops can do their work.
 

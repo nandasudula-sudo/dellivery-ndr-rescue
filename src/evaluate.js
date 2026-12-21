@@ -3,7 +3,7 @@ import { Store } from './store.js';
 import { Rescue } from './rescue.js';
 import { DemoTms } from './demo.js';
 
-const path = process.argv[2] || 'data/pilot/sample_conversations.jsonl';
+const path = process.argv[2] || 'data/pilot-v1.1/sample_conversations.jsonl';
 const rows = (await readFile(path, 'utf8')).trim().split(/\r?\n/).map(line => JSON.parse(line));
 const start = Date.parse('2026-12-14T06:00:00Z'); // Monday. Pilot labels express offsets independent of the calendar.
 const store = new Store(':memory:');

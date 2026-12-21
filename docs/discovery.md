@@ -2,7 +2,7 @@
 
 Ritu owns last-mile outcomes and needs to see how many shipments the desk can save at an acceptable per-rescue cost. Fatima and the 40-person Gurugram NDR desk need a queue, a complete conversation record, and the ability to step in. Customers need a quick way to fix the delivery without calling the desk. Couriers need one reliable, up-to-date instruction in the TMS. Karan’s TMS team owns the integration and its limits.
 
-About 18% of COD shipments fail on their first attempt. The desk calls from a spreadsheet and reaches around 35% of customers, often after a return has already been marked. A return costs the brand ₹150–₹200 in two-way freight. Common cases are an unreachable customer, an incorrect address, a refused or unrecognized order, a requested future delivery, and unavailable cash. Sources are the client brief and kickoff transcript in the [pilot pack](https://github.com/neeraj0786/aiopen-r2-datasets/releases/tag/dellivery-v1).
+About 18% of COD shipments fail on their first attempt. The desk calls from a spreadsheet and reaches around 35% of customers, often after a return has already been marked. A return costs the brand ₹150–₹200 in two-way freight. Common cases are an unreachable customer, an incorrect address, a refused or unrecognized order, a requested future delivery, and unavailable cash. Sources are the client brief and kickoff transcript in the [pilot pack](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797841775583-dellivery_pack_v1.1.zip).
 
 ## Pilot workflow
 
@@ -26,4 +26,4 @@ The feed can drop events or lag. Poll regularly, page through results, deduplica
 
 Addresses and messages can contain personal data. Keep them in the restricted conversation store and out of logs and third-party prompts. Web chat links grant access to a single conversation and require protected distribution. Agree on retention and access review before using real customer data. Pilot fixture accuracy is sensitive to language coverage. Track unsupported messages and operator takeovers before expanding the pilot.
 
-The hosted sandbox did not resolve during development. The local mock exercises the failure and retry workflow. Validate serviceability, idempotency, payment link behavior, and final shipment results against the live sandbox before running an operations pilot.
+The sandbox is reachable at the replacement endpoint. The local mock exercises response loss and restart recovery. Validate payment link delivery and final courier outcomes before running an operations pilot.
