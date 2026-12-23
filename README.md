@@ -2,6 +2,16 @@
 
 A single Node.js service with a WhatsApp-style customer chat, a live operations console, and SQLite for conversation history and pending TMS writes.
 
+See [Architecture](ARCHITECTURE.md) for the system diagram, data model, and design trade-offs.
+
+Live deployment: [Dellivery Rescue Desk](https://dellivery-ndr-rescue-zzcf.onrender.com/).
+
+## Reviewer access
+
+- **Local demo.** No login is required. Run `npm start` and open the rescue desk.
+- **Hosted ops console.** Enter the ops token provided privately for manual review.
+- **Automated evaluation.** Supply your sandbox tenant key in the conversation-start request. The eval hooks do not require the ops token.
+
 ## Run locally
 
 Use Node.js 22.13 or later. No package installation or credentials are required for the local demo.
@@ -86,3 +96,21 @@ The eval runner also reads `data/pilot-v1.1/sample_conversations.jsonl` by defau
 The agent uses a multilingual rules engine and sends no messages or shipment data to an LLM. The app logs generic errors without request bodies, addresses, phone numbers, or keys. Authorized conversation views and the local database contain customer-provided text and confirmed address details so ops can do their work.
 
 See [the discovery note](docs/discovery.md) for the operational scope, metrics, and risks.
+
+## Feature status
+
+| Feature | Status |
+| --- | --- |
+| Discovery and pilot scoping | Documented in [docs/discovery.md](docs/discovery.md). |
+| TMS polling and write-back | Implemented with pagination, throttling, retries, and idempotency. All five write types were verified against the sandbox from a locally running app. |
+| Customer chat | English, Hinglish, Hindi, and Tamil. Includes slot confirmation, address and pincode validation, prepaid requests, returns, STOP, and one reminder before ops handoff. |
+| Ops console | Shipment queue and filters, case timelines, takeover, and rescue metrics. |
+| Pilot evaluation | All 300 supplied conversations matched after tuning on those fixtures. Hidden conversations have not been evaluated. |
+| Hosting | Public Render Free deployment. The service can sleep, and local SQLite state can be lost on restart. |
+| Outbound channels | Web chat is available through case links. WhatsApp message delivery and voice calls are outside this build. |
+
+## AI usage log
+
+Codex assisted with reviewing the pilot materials, drafting the discovery and architecture notes, implementing the TMS client, rules-based conversation engine and web interfaces, and writing and running tests. It also helped diagnose and fix the expired handoff timer that could immediately return a resumed case to ops.
+
+The deployed agent uses local rules and localized message templates. It does not call an LLM or send conversation text to a model provider.
